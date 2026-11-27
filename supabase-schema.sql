@@ -194,3 +194,20 @@ where not exists (select 1 from business_settings);
 -- 3. Run:
 --      insert into admin_users (user_id) values ('PASTE-USER-UUID-HERE');
 -- 4. Sign in at /admin with that user's email and password.
+
+-- =============================================================
+-- API access (explicit grants). Supabase is making table access opt-in
+-- for new tables; these grants work either way. Row Level Security above
+-- still decides which rows each role can use. Safe to run again.
+-- =============================================================
+revoke all on table public.services, public.appointments, public.business_hours, public.blocked_dates, public.business_settings, public.admin_users from anon, authenticated, service_role;
+grant select on table public.services, public.business_hours, public.blocked_dates, public.business_settings to anon, authenticated;
+-- Visitors can send booking requests. Reading appointments is admin-only (RLS);
+-- select stays granted so the booking page's availability query returns no rows instead of an error.
+grant select, insert on table public.appointments to anon;
+grant select, insert, update on table public.appointments to authenticated;
+grant insert, update, delete on table public.services, public.business_hours, public.blocked_dates, public.business_settings to authenticated;
+grant select on table public.admin_users to authenticated;
+grant select, insert, update, delete on table public.services, public.appointments, public.business_hours, public.blocked_dates, public.business_settings, public.admin_users to service_role;
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated, service_role;
