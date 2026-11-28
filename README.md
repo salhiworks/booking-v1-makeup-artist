@@ -6,7 +6,7 @@ It includes:
 
 - A premium public website (Navbar, Hero, Services, About, Booking, Footer) with editorial imagery.
 - A real, multi-step booking flow backed by Supabase.
-- Slot-availability logic that respects business hours, blocked dates, service duration, slot interval, booking notice, and existing appointments.
+- Slot-availability logic that respects business hours, blocked dates, service duration, slot interval, booking notice, and busy times from `get_booked_slots`.
 - A secure admin dashboard with real Supabase Auth.
 - Full management for appointments, services, business hours, blocked dates, and business settings.
 
@@ -31,16 +31,16 @@ VITE_SUPABASE_ANON_KEY=YOUR-PUBLISHABLE-KEY
 
 ### 1.3 Create the database schema
 
-Open the Supabase **SQL Editor** and run the contents of [`supabase-schema.sql`](./supabase-schema.sql).
+Open the Supabase **SQL Editor** and run the guide's Full Setup SQL (the same as [`supabase-schema.sql`](./supabase-schema.sql)). Create your admin user first (1.4, steps 1–3) and replace `PASTE_YOUR_AUTH_USER_ID_HERE` with its UUID before you run it.
 
-This creates every table (`services`, `appointments`, `business_hours`, `blocked_dates`, `business_settings`, `admin_users`), enables Row Level Security, configures policies (public can read services/hours/blocked dates/settings and insert appointments; admins can do everything), and seeds a starter menu.
+This creates every table (`services`, `appointments`, `business_hours`, `blocked_dates`, `business_settings`, `admin_users`), enables Row Level Security, configures policies (public can read services/hours/blocked dates/settings and insert appointments; admins can do everything), adds the booking rules (the database checks every request and refuses double bookings; visitors see busy times only through `get_booked_slots`), and seeds a starter menu.
 
 ### 1.4 Create your admin user
 
 1. In Supabase → **Authentication → Users**, click **Add user**.
 2. Enter the email + password you want to log in with.
 3. Copy the user's UUID.
-4. In the SQL editor, run:
+4. If you did not paste the UUID into the setup SQL, run this in the SQL editor:
 
    ```sql
    insert into admin_users (user_id) values ('PASTE-USER-UUID-HERE');
@@ -90,7 +90,7 @@ src/
 - **No public SELECT on appointments.** The booking form uses `supabase.from('appointments').insert(...)` without `.select()` — the success screen is rendered from the in-memory form data.
 - **Admin check uses `user.id`.** After `supabase.auth.signInWithPassword()`, the app calls `supabase.from('admin_users').select(...).eq('user_id', user.id).maybeSingle()`. Email is never used for authorization.
 - **Stable sessions.** A transient error on the admin check shows a clear inline message but **does not** sign the user out or clear the session.
-- **Availability logic** is centralized in `src/utils/availability.ts` and combines business hours, service duration, slot interval, booking notice, blocked dates, and existing non-cancelled appointments.
+- **Availability logic** is centralized in `src/utils/availability.ts` and combines business hours, service duration, slot interval, booking notice, blocked dates, and busy times from `get_booked_slots` (no personal data), on the business time zone.
 
 ---
 

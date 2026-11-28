@@ -3,7 +3,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { DEMO_BLOCKED_DATES, DEMO_BUSINESS_HOURS } from '../../utils/demoData';
 import { useStudio } from '../../contexts/StudioContext';
-import type { Appointment, BlockedDate, BusinessHour, Service, TimeSlot } from '../../types/database';
+import type { BlockedDate, BookedSlot, BusinessHour, Service, TimeSlot } from '../../types/database';
 import { buildAvailableSlots } from '../../utils/availability';
 import { formatCurrency, formatDuration, safeFormat, toIsoDate, toTimeString } from '../../utils/format';
 import StepIndicator from './booking/StepIndicator';
@@ -34,8 +34,9 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
 
   const [businessHours, setBusinessHours] = useState<BusinessHour[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [appointments, setAppointments] = useState<BookedSlot[]>([]);
   const [loadingAvail, setLoadingAvail] = useState(false);
+  const [busyVersion, setBusyVersion] = useState(0);
 
   useImperativeHandle(ref, () => ({
     scrollIntoView: (preselect?: Service) => {
@@ -71,7 +72,8 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
     };
   }, []);
 
-  // Load appointments for the selected date (only when needed)
+  // Load busy times for the selected date (only when needed). Visitors cannot read
+  // appointments; get_booked_slots returns busy times without personal data.
   useEffect(() => {
     if (!selectedDate || !selectedService) return;
     // Demo mode: no real appointments to check.
@@ -84,19 +86,26 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
     setLoadingAvail(true);
     const dateString = toIsoDate(selectedDate);
     supabase
-      .from('appointments')
-      .select('*')
-      .eq('appointment_date', dateString)
-      .neq('status', 'cancelled')
-      .then(({ data }) => {
+      .rpc('get_booked_slots', { p_from: dateString, p_to: dateString })
+      .then(({ data, error }) => {
         if (!active) return;
-        setAppointments((data as Appointment[]) || []);
+        if (error) {
+          // Continue with no busy times: the database is the final check.
+          console.warn('Could not load booked times:', error.message);
+        }
+        setAppointments(
+          ((data as BookedSlot[] | null) || []).map((row) => ({
+            appointment_date: row.appointment_date,
+            start_time: row.start_time,
+            end_time: row.end_time,
+          }))
+        );
         setLoadingAvail(false);
       });
     return () => {
       active = false;
     };
-  }, [selectedDate, selectedService]);
+  }, [selectedDate, selectedService, busyVersion]);
 
   const slots = useMemo<TimeSlot[]>(() => {
     if (!selectedDate || !selectedService) return [];
@@ -157,7 +166,15 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
         notes: details.notes.trim() || null,
       });
       if (error) {
-        setSubmitError(error.message || 'Something went wrong. Please try again.');
+        if (error.code === '23P01') {
+          // Someone booked this time first: refresh busy times, back to time selection, keep the details.
+          setSubmitError(error.message || 'That time was just booked. Please choose another time.');
+          setSelectedSlot(null);
+          setBusyVersion((v) => v + 1);
+          setCurrentStep(1);
+        } else {
+          setSubmitError(error.message || 'Something went wrong. Please try again.');
+        }
         setSubmitting(false);
         return;
       }
@@ -281,8 +298,14 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
                     loadingSlots={loadingAvail}
                     businessHours={businessHours}
                     blockedDates={blockedDates}
+                    timeZone={settings?.time_zone}
                   />
                 </div>
+                {submitError && (
+                  <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[13px] px-3.5 py-2.5">
+                    {submitError}
+                  </div>
+                )}
               </div>
             )}
 

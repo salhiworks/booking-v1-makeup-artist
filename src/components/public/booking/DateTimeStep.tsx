@@ -3,6 +3,7 @@ import { addDays, addMonths, endOfMonth, isSameDay, isSameMonth, startOfMonth, s
 import { useState } from 'react';
 import { safeFormat, toIsoDate } from '../../../utils/format';
 import type { BlockedDate, BusinessHour, TimeSlot } from '../../../types/database';
+import { businessNow, businessToday } from '../../../utils/businessTime';
 
 interface DateTimeStepProps {
   selectedDate: Date | null;
@@ -13,6 +14,7 @@ interface DateTimeStepProps {
   loadingSlots: boolean;
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
+  timeZone?: string;
 }
 
 export default function DateTimeStep({
@@ -24,10 +26,10 @@ export default function DateTimeStep({
   loadingSlots,
   businessHours,
   blockedDates,
+  timeZone,
 }: DateTimeStepProps) {
-  const [viewMonth, setViewMonth] = useState<Date>(selectedDate ?? new Date());
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const [viewMonth, setViewMonth] = useState<Date>(selectedDate ?? businessNow(timeZone));
+  const today = businessToday(timeZone);
 
   const monthStart = startOfMonth(viewMonth);
   const monthEnd = endOfMonth(viewMonth);
@@ -96,7 +98,7 @@ export default function DateTimeStep({
             const inMonth = isSameMonth(d, viewMonth);
             const unavailable = isUnavailable(d);
             const isSelected = selectedDate ? isSameDay(d, selectedDate) : false;
-            const isToday = isSameDay(d, new Date());
+            const isToday = isSameDay(d, today);
             return (
               <button
                 key={d.toISOString()}

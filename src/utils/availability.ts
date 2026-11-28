@@ -1,13 +1,14 @@
-import { addMinutes, isAfter, isBefore, isSameDay } from 'date-fns';
-import type { Appointment, BlockedDate, BusinessHour, BusinessSettings, Service, TimeSlot } from '../types/database';
+import { addMinutes, isAfter, isBefore } from 'date-fns';
+import type { BlockedDate, BookedSlot, BusinessHour, BusinessSettings, Service, TimeSlot } from '../types/database';
 import { parseTimeOnDate, safeFormat, toIsoDate } from './format';
+import { businessNow } from './businessTime';
 
 interface BuildSlotsArgs {
   date: Date;
   service: Service;
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
-  appointments: Appointment[];
+  appointments: BookedSlot[];
   settings: BusinessSettings | null;
   now?: Date;
 }
@@ -22,7 +23,7 @@ export function buildAvailableSlots({
   blockedDates,
   appointments,
   settings,
-  now = new Date(),
+  now = businessNow(settings?.time_zone),
 }: BuildSlotsArgs): TimeSlot[] {
   if (!date || !service) return [];
 
@@ -57,10 +58,8 @@ export function buildAvailableSlots({
     const slotEnd = addMinutes(cursor, service.duration_minutes);
     if (isAfter(slotEnd, openEnd)) break;
 
-    // notice rule (only for today)
-    const meetsNotice = isSameDay(cursor, now)
-      ? !isBefore(cursor, noticeCutoff)
-      : isAfter(cursor, now);
+    // notice rule (on the business clock; the database applies the same rule)
+    const meetsNotice = !isBefore(cursor, noticeCutoff);
 
     if (meetsNotice) {
       // overlap rule: new_start < existing_end AND new_end > existing_start

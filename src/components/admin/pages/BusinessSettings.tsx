@@ -1,4 +1,4 @@
-import { Building2, Clock, Loader2, Mail, MapPin, Phone, Save, Timer } from 'lucide-react';
+import { Building2, Clock, Globe, Loader2, Mail, MapPin, Phone, Save, Timer } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { useStudio } from '../../../contexts/StudioContext';
@@ -12,6 +12,7 @@ interface FormState {
   business_address: string;
   slot_interval_minutes: string;
   booking_notice_hours: string;
+  time_zone: string;
 }
 
 const empty: FormState = {
@@ -21,6 +22,7 @@ const empty: FormState = {
   business_address: '',
   slot_interval_minutes: '30',
   booking_notice_hours: '2',
+  time_zone: 'America/New_York',
 };
 
 export default function BusinessSettingsPage() {
@@ -45,6 +47,7 @@ export default function BusinessSettingsPage() {
         business_address: s.business_address ?? '',
         slot_interval_minutes: String(s.slot_interval_minutes ?? 30),
         booking_notice_hours: String(s.booking_notice_hours ?? 2),
+        time_zone: s.time_zone ?? 'America/New_York',
       });
     }
     setLoading(false);
@@ -80,6 +83,7 @@ export default function BusinessSettingsPage() {
       business_address: form.business_address.trim(),
       slot_interval_minutes: interval,
       booking_notice_hours: notice,
+      time_zone: form.time_zone.trim() || 'America/New_York',
     };
     let result;
     if (existing) {
@@ -185,6 +189,15 @@ export default function BusinessSettingsPage() {
                   onChange={update('booking_notice_hours')}
                 />
               </IconField>
+              <IconField icon={Globe} label="Time Zone">
+                <input
+                  className="input pl-9"
+                  value={form.time_zone}
+                  onChange={update('time_zone')}
+                  placeholder="America/New_York"
+                />
+              </IconField>
+              <p className="text-[11.5px] text-graphite-500">IANA time zone, e.g. America/New_York</p>
             </div>
             <div className="mt-5 rounded-2xl bg-gradient-to-br from-blush-50/70 to-champagne-50/70 border border-blush-100/80 p-4">
               <p className="font-serif text-[16px] text-graphite-900 tracking-editorial">How this affects bookings</p>
