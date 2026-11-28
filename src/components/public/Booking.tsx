@@ -5,10 +5,11 @@ import { DEMO_BLOCKED_DATES, DEMO_BUSINESS_HOURS } from '../../utils/demoData';
 import { useStudio } from '../../contexts/StudioContext';
 import type { BlockedDate, BookedSlot, BusinessHour, Service, TimeSlot } from '../../types/database';
 import { buildAvailableSlots } from '../../utils/availability';
+import { businessNow, resolveTimeZone } from '../../utils/businessTime';
 import { formatCurrency, formatDuration, safeFormat, toIsoDate, toTimeString } from '../../utils/format';
 import StepIndicator from './booking/StepIndicator';
 import ServiceStep from './booking/ServiceStep';
-import DateTimeStep from './booking/DateTimeStep';
+import DateTimeStep, { BookingNotice, type Notice } from './booking/DateTimeStep';
 import DetailsStep, { type BookingDetails } from './booking/DetailsStep';
 import SuccessScreen from './booking/SuccessScreen';
 import { IMAGES } from '../../utils/images';
@@ -19,8 +20,12 @@ export interface BookingSectionHandle {
 
 const STEP_LABELS = ['Service', 'Date & Time', 'Your details', 'Confirmed'];
 
+const LOAD_ERROR = "We couldn't load the available times. Please try again.";
+
 const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
-  const { activeServices, settings, loading: studioLoading } = useStudio();
+  const { activeServices, settings, loading: studioLoading, loadFailed: studioFailed, refresh: refreshStudio } = useStudio();
+  // The business time zone; null = settings row without a valid time_zone.
+  const zone = resolveTimeZone(settings);
   const sectionRef = useRef<HTMLElement | null>(null);
 
   const [currentStep, setCurrentStep] = useState(0);
@@ -37,6 +42,10 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
   const [appointments, setAppointments] = useState<BookedSlot[]>([]);
   const [loadingAvail, setLoadingAvail] = useState(false);
   const [busyVersion, setBusyVersion] = useState(0);
+  // get_booked_slots: "missing" = older SQL without the function.
+  const [busyState, setBusyState] = useState<'ok' | 'missing' | 'failed'>('ok');
+  const [configFailed, setConfigFailed] = useState(false);
+  const [configVersion, setConfigVersion] = useState(0);
 
   useImperativeHandle(ref, () => ({
     scrollIntoView: (preselect?: Service) => {
@@ -63,14 +72,17 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
         supabase.from('blocked_dates').select('*'),
       ]);
       if (!active) return;
+      setConfigFailed(Boolean(hoursRes.error || blockedRes.error));
       if (hoursRes.data) setBusinessHours(hoursRes.data as BusinessHour[]);
       if (blockedRes.data) setBlockedDates(blockedRes.data as BlockedDate[]);
     };
-    load();
+    load().catch(() => {
+      if (active) setConfigFailed(true);
+    });
     return () => {
       active = false;
     };
-  }, []);
+  }, [configVersion]);
 
   // Load busy times for the selected date (only when needed). Visitors cannot read
   // appointments; get_booked_slots returns busy times without personal data.
@@ -89,10 +101,10 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
       .rpc('get_booked_slots', { p_from: dateString, p_to: dateString })
       .then(({ data, error }) => {
         if (!active) return;
-        if (error) {
-          // Continue with no busy times: the database is the final check.
-          console.warn('Could not load booked times:', error.message);
-        }
+        // An error never means "all times free": the slots show a message instead.
+        setBusyState(
+          !error ? 'ok' : error.code === 'PGRST202' || error.code === '42883' ? 'missing' : 'failed'
+        );
         setAppointments(
           ((data as BookedSlot[] | null) || []).map((row) => ({
             appointment_date: row.appointment_date,
@@ -101,14 +113,40 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
           }))
         );
         setLoadingAvail(false);
+      }, () => {
+        if (!active) return;
+        setBusyState('failed');
+        setLoadingAvail(false);
       });
     return () => {
       active = false;
     };
   }, [selectedDate, selectedService, busyVersion]);
 
+  const retryLoad = () => {
+    if (studioFailed) void refreshStudio();
+    setConfigVersion((v) => v + 1);
+    setBusyVersion((v) => v + 1);
+  };
+
+  // Shown instead of the time slots: never "all times free" on an error.
+  const bookingNotice: Notice | null =
+    studioFailed || configFailed || busyState === 'failed'
+      ? { title: LOAD_ERROR, onRetry: retryLoad }
+      : busyState === 'missing' || (!zone && settings?.time_zone === undefined)
+      ? {
+          title: "Online booking isn't set up yet.",
+          detail: 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.',
+        }
+      : !zone
+      ? {
+          title: "Online booking isn't set up yet.",
+          detail: 'Site owner: choose your business time zone in the dashboard Settings.',
+        }
+      : null;
+
   const slots = useMemo<TimeSlot[]>(() => {
-    if (!selectedDate || !selectedService) return [];
+    if (!selectedDate || !selectedService || !zone) return [];
     return buildAvailableSlots({
       date: selectedDate,
       service: selectedService,
@@ -116,8 +154,9 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
       blockedDates,
       appointments,
       settings,
+      now: businessNow(zone),
     });
-  }, [selectedDate, selectedService, businessHours, blockedDates, appointments, settings]);
+  }, [selectedDate, selectedService, businessHours, blockedDates, appointments, settings, zone]);
 
   const validateDetails = useCallback((): boolean => {
     const next: Partial<Record<keyof BookingDetails, string>> = {};
@@ -200,7 +239,7 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
 
   const canGoNext =
     (currentStep === 0 && !!selectedService) ||
-    (currentStep === 1 && !!selectedDate && !!selectedSlot) ||
+    (currentStep === 1 && !!selectedDate && !!selectedSlot && !bookingNotice) ||
     currentStep === 2;
 
   return (
@@ -269,12 +308,16 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
                 <h3 className="font-serif text-[22px] text-graphite-900 tracking-editorial">Choose your makeup service</h3>
                 <p className="mt-1 text-[13px] text-graphite-500">Select the look you'd like to create today.</p>
                 <div className="mt-5">
-                  <ServiceStep
-                    services={activeServices}
-                    selectedId={selectedService?.id ?? null}
-                    onSelect={(s) => setSelectedService(s)}
-                    loading={studioLoading}
-                  />
+                  {studioFailed ? (
+                    <BookingNotice title={LOAD_ERROR} onRetry={retryLoad} />
+                  ) : (
+                    <ServiceStep
+                      services={activeServices}
+                      selectedId={selectedService?.id ?? null}
+                      onSelect={(s) => setSelectedService(s)}
+                      loading={studioLoading}
+                    />
+                  )}
                 </div>
               </div>
             )}
@@ -298,7 +341,8 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
                     loadingSlots={loadingAvail}
                     businessHours={businessHours}
                     blockedDates={blockedDates}
-                    timeZone={settings?.time_zone}
+                    timeZone={zone}
+                    notice={bookingNotice}
                   />
                 </div>
                 {submitError && (

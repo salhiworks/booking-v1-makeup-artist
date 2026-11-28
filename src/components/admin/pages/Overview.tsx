@@ -6,9 +6,12 @@ import type { Appointment } from '../../../types/database';
 import { formatCurrency, safeFormat, statusTone } from '../../../utils/format';
 import PageHeader from '../PageHeader';
 import { useStudio } from '../../../contexts/StudioContext';
+import { businessToday, dateKey, parseDateKey, resolveTimeZone } from '../../../utils/businessTime';
 
 export default function Overview() {
-  const { activeServices } = useStudio();
+  const { activeServices, settings } = useStudio();
+  // "Today" is the business day; the device date until settings are loaded.
+  const zone = settings ? resolveTimeZone(settings) : null;
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -32,7 +35,7 @@ export default function Overview() {
   }, []);
 
   const stats = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = dateKey(zone ? businessToday(zone) : new Date());
     const upcoming = appointments.filter((a) => a.appointment_date >= todayStr && a.status !== 'cancelled');
     const pending = appointments.filter((a) => a.status === 'pending');
     const completed = appointments.filter((a) => a.status === 'completed');
@@ -40,7 +43,7 @@ export default function Overview() {
       .filter((a) => a.status === 'confirmed' || a.status === 'completed')
       .reduce((sum, a) => sum + (a.service?.price ?? 0), 0);
     return { upcoming, pending, completed, confirmedRevenue };
-  }, [appointments]);
+  }, [appointments, zone]);
 
   const upcomingList = useMemo(
     () => stats.upcoming.filter((a) => a.status !== 'cancelled').slice(0, 6),
@@ -92,8 +95,8 @@ export default function Overview() {
                 return (
                   <li key={a.id} className="px-5 py-3.5 flex items-center gap-4 hover:bg-ivory-50/60 transition">
                     <div className="hidden sm:flex flex-col items-center justify-center min-w-[52px] rounded-xl bg-blush-50 text-mauve-500 py-1.5 border border-blush-100">
-                      <span className="text-[9px] uppercase tracking-[0.22em]">{safeFormat(new Date(a.appointment_date), 'MMM')}</span>
-                      <span className="font-serif text-[20px] leading-none mt-0.5 tracking-editorial">{safeFormat(new Date(a.appointment_date), 'd')}</span>
+                      <span className="text-[9px] uppercase tracking-[0.22em]">{safeFormat(parseDateKey(a.appointment_date), 'MMM')}</span>
+                      <span className="font-serif text-[20px] leading-none mt-0.5 tracking-editorial">{safeFormat(parseDateKey(a.appointment_date), 'd')}</span>
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-graphite-900 truncate text-[13.5px]">{a.full_name}</p>

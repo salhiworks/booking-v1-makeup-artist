@@ -4,6 +4,7 @@ import { supabase } from '../../../lib/supabase';
 import type { Appointment, AppointmentStatus } from '../../../types/database';
 import { formatCurrency, safeFormat, statusTone } from '../../../utils/format';
 import PageHeader from '../PageHeader';
+import { parseDateKey } from '../../../utils/businessTime';
 
 const STATUSES: { value: AppointmentStatus | 'all'; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -152,7 +153,7 @@ export default function Appointments() {
                           {a.service && <p className="text-[11.5px] text-graphite-500">{formatCurrency(a.service.price)}</p>}
                         </td>
                         <td className="px-5 py-3.5 text-graphite-900">
-                          {safeFormat(new Date(a.appointment_date), 'MMM d, yyyy')}
+                          {safeFormat(parseDateKey(a.appointment_date), 'MMM d, yyyy')}
                         </td>
                         <td className="px-5 py-3.5 text-graphite-900">{a.start_time.slice(0, 5)}</td>
                         <td className="px-5 py-3.5">
@@ -190,7 +191,7 @@ export default function Appointments() {
                       </span>
                     </div>
                     <p className="mt-2 text-[12.5px] text-graphite-600">
-                      {safeFormat(new Date(a.appointment_date), 'MMM d, yyyy')} · {a.start_time.slice(0, 5)}
+                      {safeFormat(parseDateKey(a.appointment_date), 'MMM d, yyyy')} · {a.start_time.slice(0, 5)}
                     </p>
                     <div className="mt-2.5" onClick={(e) => e.stopPropagation()}>
                       <StatusSelect value={a.status} onChange={(s) => updateStatus(a.id, s)} loading={updatingId === a.id} />
@@ -219,7 +220,7 @@ export default function Appointments() {
             </div>
             <div className="p-6 space-y-4 flex-1">
               <DrawerRow icon={Calendar} label="Date">
-                {safeFormat(new Date(active.appointment_date), 'EEEE, MMMM d, yyyy')}
+                {safeFormat(parseDateKey(active.appointment_date), 'EEEE, MMMM d, yyyy')}
               </DrawerRow>
               <DrawerRow icon={Sparkles} label="Time">
                 {active.start_time.slice(0, 5)} — {active.end_time.slice(0, 5)}

@@ -1,7 +1,6 @@
 import { addMinutes, isAfter, isBefore } from 'date-fns';
 import type { BlockedDate, BookedSlot, BusinessHour, BusinessSettings, Service, TimeSlot } from '../types/database';
 import { parseTimeOnDate, safeFormat, toIsoDate } from './format';
-import { businessNow } from './businessTime';
 
 interface BuildSlotsArgs {
   date: Date;
@@ -10,7 +9,8 @@ interface BuildSlotsArgs {
   blockedDates: BlockedDate[];
   appointments: BookedSlot[];
   settings: BusinessSettings | null;
-  now?: Date;
+  // The business wall clock (businessNow(zone)).
+  now: Date;
 }
 
 const DEFAULT_INTERVAL = 30;
@@ -23,7 +23,7 @@ export function buildAvailableSlots({
   blockedDates,
   appointments,
   settings,
-  now = businessNow(settings?.time_zone),
+  now,
 }: BuildSlotsArgs): TimeSlot[] {
   if (!date || !service) return [];
 

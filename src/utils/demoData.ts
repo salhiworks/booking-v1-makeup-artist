@@ -12,6 +12,7 @@ export const DEMO_SETTINGS: BusinessSettings = {
   business_address: '123 Champagne Lane, Suite 4, Beverly Hills, CA',
   slot_interval_minutes: 30,
   booking_notice_hours: 2,
+  time_zone: 'America/New_York',
   created_at: new Date().toISOString(),
 };
 

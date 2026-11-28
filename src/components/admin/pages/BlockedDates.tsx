@@ -4,10 +4,16 @@ import { supabase } from '../../../lib/supabase';
 import type { BlockedDate } from '../../../types/database';
 import { safeFormat, toIsoDate } from '../../../utils/format';
 import PageHeader from '../PageHeader';
+import { useStudio } from '../../../contexts/StudioContext';
+import { businessToday, parseDateKey, resolveTimeZone } from '../../../utils/businessTime';
 
 export default function BlockedDatesPage() {
+  const { settings } = useStudio();
+  // "Today" is the business day; the device date until settings are loaded.
+  const zone = settings ? resolveTimeZone(settings) : null;
+  const todayKey = toIsoDate(zone ? businessToday(zone) : new Date());
   const [blocked, setBlocked] = useState<BlockedDate[]>([]);
-  const [date, setDate] = useState<string>(toIsoDate(new Date()));
+  const [date, setDate] = useState<string>(todayKey);
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -67,7 +73,7 @@ export default function BlockedDatesPage() {
               <input
                 type="date"
                 value={date}
-                min={toIsoDate(new Date())}
+                min={todayKey}
                 onChange={(e) => setDate(e.target.value)}
                 className="input"
               />
@@ -117,15 +123,15 @@ export default function BlockedDatesPage() {
                 <li key={b.id} className="px-5 py-3.5 flex items-center gap-4 hover:bg-ivory-50/60 transition">
                   <div className="flex flex-col items-center justify-center min-w-[52px] rounded-xl bg-blush-50 text-mauve-500 py-1.5 border border-blush-100">
                     <span className="text-[9px] uppercase tracking-[0.22em]">
-                      {safeFormat(new Date(b.blocked_date), 'MMM')}
+                      {safeFormat(parseDateKey(b.blocked_date), 'MMM')}
                     </span>
                     <span className="font-serif text-[20px] leading-none mt-0.5 tracking-editorial">
-                      {safeFormat(new Date(b.blocked_date), 'd')}
+                      {safeFormat(parseDateKey(b.blocked_date), 'd')}
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-graphite-900 font-medium text-[13.5px]">
-                      {safeFormat(new Date(b.blocked_date), 'EEEE, MMMM d, yyyy')}
+                      {safeFormat(parseDateKey(b.blocked_date), 'EEEE, MMMM d, yyyy')}
                     </p>
                     <p className="text-[11.5px] text-graphite-500 truncate">{b.reason || 'Studio closed'}</p>
                   </div>

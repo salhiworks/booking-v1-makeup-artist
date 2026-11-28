@@ -1,9 +1,28 @@
 import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
-import { addDays, addMonths, endOfMonth, isSameDay, isSameMonth, startOfMonth, startOfWeek, subMonths } from 'date-fns';
+import { addDays, addMonths, endOfMonth, isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, subMonths } from 'date-fns';
 import { useState } from 'react';
 import { safeFormat, toIsoDate } from '../../../utils/format';
 import type { BlockedDate, BusinessHour, TimeSlot } from '../../../types/database';
-import { businessNow, businessToday } from '../../../utils/businessTime';
+import { businessToday } from '../../../utils/businessTime';
+
+/** A message shown instead of the time slots (setup problem or failed load). */
+export type Notice = { title: string; detail?: string; onRetry?: () => void };
+
+export function BookingNotice({ title, detail, onRetry }: Notice) {
+  return (
+    <div className="flex-1 grid place-items-center text-center px-6 py-10 text-graphite-500">
+      <div>
+        <p className="font-serif text-[18px] text-graphite-900 tracking-editorial">{title}</p>
+        {detail && <p className="mt-1 text-[13px] text-graphite-400">{detail}</p>}
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="btn-ghost mt-4">
+            Try again
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 interface DateTimeStepProps {
   selectedDate: Date | null;
@@ -14,7 +33,8 @@ interface DateTimeStepProps {
   loadingSlots: boolean;
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
-  timeZone?: string;
+  timeZone: string | null;
+  notice: Notice | null;
 }
 
 export default function DateTimeStep({
@@ -27,9 +47,10 @@ export default function DateTimeStep({
   businessHours,
   blockedDates,
   timeZone,
+  notice,
 }: DateTimeStepProps) {
-  const [viewMonth, setViewMonth] = useState<Date>(selectedDate ?? businessNow(timeZone));
-  const today = businessToday(timeZone);
+  const today = timeZone ? businessToday(timeZone) : startOfDay(new Date());
+  const [viewMonth, setViewMonth] = useState<Date>(selectedDate ?? today);
 
   const monthStart = startOfMonth(viewMonth);
   const monthEnd = endOfMonth(viewMonth);
@@ -151,7 +172,9 @@ export default function DateTimeStep({
           </div>
         </div>
 
-        {!selectedDate ? (
+        {notice ? (
+          <BookingNotice {...notice} />
+        ) : !selectedDate ? (
           <div className="flex-1 grid place-items-center text-center px-6 py-10 text-graphite-400">
             <div>
               <div className="mx-auto h-11 w-11 rounded-full bg-blush-50 grid place-items-center mb-3 text-mauve-400">

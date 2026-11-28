@@ -9,6 +9,8 @@ interface StudioContextValue {
   activeServices: Service[];
   settings: BusinessSettings | null;
   loading: boolean;
+  // Services or settings could not be loaded (never replaced by demo data in production).
+  loadFailed: boolean;
   refresh: () => Promise<void>;
 }
 
@@ -18,9 +20,11 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [services, setServices] = useState<Service[]>([]);
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     // Demo mode fallback: skip backend calls and use local sample data so the
     // UI renders normally. Real Supabase logic below is untouched.
     if (!isSupabaseConfigured) {
@@ -34,11 +38,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         supabase.from('services').select('*').order('created_at', { ascending: true }),
         supabase.from('business_settings').select('*').limit(1).maybeSingle(),
       ]);
+      if (servicesRes.error || settingsRes.error) setLoadFailed(true);
       if (servicesRes.data) setServices(servicesRes.data as Service[]);
       if (settingsRes.data) setSettings(settingsRes.data as BusinessSettings);
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[Studio] load error', err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -54,9 +60,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       activeServices: services.filter((s) => s.is_active),
       settings,
       loading,
+      loadFailed,
       refresh,
     }),
-    [services, settings, loading, refresh]
+    [services, settings, loading, loadFailed, refresh]
   );
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;

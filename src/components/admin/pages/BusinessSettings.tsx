@@ -4,6 +4,7 @@ import { supabase } from '../../../lib/supabase';
 import { useStudio } from '../../../contexts/StudioContext';
 import type { BusinessSettings } from '../../../types/database';
 import PageHeader from '../PageHeader';
+import { DEFAULT_TIME_ZONE, timeZoneOptions } from '../../../utils/businessTime';
 
 interface FormState {
   business_name: string;
@@ -22,7 +23,7 @@ const empty: FormState = {
   business_address: '',
   slot_interval_minutes: '30',
   booking_notice_hours: '2',
-  time_zone: 'America/New_York',
+  time_zone: DEFAULT_TIME_ZONE,
 };
 
 export default function BusinessSettingsPage() {
@@ -47,7 +48,7 @@ export default function BusinessSettingsPage() {
         business_address: s.business_address ?? '',
         slot_interval_minutes: String(s.slot_interval_minutes ?? 30),
         booking_notice_hours: String(s.booking_notice_hours ?? 2),
-        time_zone: s.time_zone ?? 'America/New_York',
+        time_zone: s.time_zone ?? DEFAULT_TIME_ZONE,
       });
     }
     setLoading(false);
@@ -59,7 +60,7 @@ export default function BusinessSettingsPage() {
 
   const update =
     (k: keyof FormState) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       setForm((prev) => ({ ...prev, [k]: e.target.value }));
     };
 
@@ -83,7 +84,7 @@ export default function BusinessSettingsPage() {
       business_address: form.business_address.trim(),
       slot_interval_minutes: interval,
       booking_notice_hours: notice,
-      time_zone: form.time_zone.trim() || 'America/New_York',
+      time_zone: form.time_zone.trim() || DEFAULT_TIME_ZONE,
     };
     let result;
     if (existing) {
@@ -190,14 +191,15 @@ export default function BusinessSettingsPage() {
                 />
               </IconField>
               <IconField icon={Globe} label="Time Zone">
-                <input
-                  className="input pl-9"
-                  value={form.time_zone}
-                  onChange={update('time_zone')}
-                  placeholder="America/New_York"
-                />
+                <select className="input pl-9" value={form.time_zone} onChange={update('time_zone')}>
+                  {timeZoneOptions(form.time_zone).map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
               </IconField>
-              <p className="text-[11.5px] text-graphite-500">IANA time zone, e.g. America/New_York</p>
+              <p className="text-[11.5px] text-graphite-500">Bookings, availability and booking notice use this time zone.</p>
             </div>
             <div className="mt-5 rounded-2xl bg-gradient-to-br from-blush-50/70 to-champagne-50/70 border border-blush-100/80 p-4">
               <p className="font-serif text-[16px] text-graphite-900 tracking-editorial">How this affects bookings</p>
