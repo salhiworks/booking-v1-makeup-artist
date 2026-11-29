@@ -50,6 +50,7 @@ export default function Sidebar({ onSignOut, email, isMobileOpen, onCloseMobile 
           <button
             onClick={onCloseMobile}
             className="lg:hidden p-1.5 rounded-full hover:bg-ivory-100"
+            aria-label="Close navigation"
           >
             <X className="h-3.5 w-3.5 text-graphite-500" />
           </button>

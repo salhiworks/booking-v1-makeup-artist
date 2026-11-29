@@ -21,8 +21,9 @@ export default function DetailsStep({ details, onChange, errors }: DetailsStepPr
 
   return (
     <div className="grid sm:grid-cols-2 gap-3">
-      <Field label="Full name" icon={User} error={errors.full_name}>
+      <Field id="booking-full-name" label="Full name" icon={User} error={errors.full_name}>
         <input
+          id="booking-full-name"
           type="text"
           value={details.full_name}
           onChange={update('full_name')}
@@ -31,8 +32,9 @@ export default function DetailsStep({ details, onChange, errors }: DetailsStepPr
           autoComplete="name"
         />
       </Field>
-      <Field label="Email" icon={Mail} error={errors.email}>
+      <Field id="booking-email" label="Email" icon={Mail} error={errors.email}>
         <input
+          id="booking-email"
           type="email"
           value={details.email}
           onChange={update('email')}
@@ -41,8 +43,9 @@ export default function DetailsStep({ details, onChange, errors }: DetailsStepPr
           autoComplete="email"
         />
       </Field>
-      <Field label="Phone" icon={Phone} error={errors.phone}>
+      <Field id="booking-phone" label="Phone" icon={Phone} error={errors.phone}>
         <input
+          id="booking-phone"
           type="tel"
           value={details.phone}
           onChange={update('phone')}
@@ -51,8 +54,9 @@ export default function DetailsStep({ details, onChange, errors }: DetailsStepPr
           autoComplete="tel"
         />
       </Field>
-      <Field label="Notes (optional)" icon={MessageSquare} error={errors.notes} fullRow>
+      <Field id="booking-notes" label="Notes (optional)" icon={MessageSquare} error={errors.notes} fullRow>
         <textarea
+          id="booking-notes"
           value={details.notes}
           onChange={update('notes')}
           rows={3}
@@ -65,12 +69,14 @@ export default function DetailsStep({ details, onChange, errors }: DetailsStepPr
 }
 
 function Field({
+  id,
   label,
   icon: Icon,
   children,
   error,
   fullRow,
 }: {
+  id: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
@@ -79,7 +85,7 @@ function Field({
 }) {
   return (
     <div className={fullRow ? 'sm:col-span-2' : ''}>
-      <label className="block text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium mb-1.5">
+      <label htmlFor={id} className="block text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium mb-1.5">
         {label}
       </label>
       <div className="relative">

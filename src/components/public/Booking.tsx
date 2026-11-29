@@ -18,12 +18,30 @@ export interface BookingSectionHandle {
   scrollIntoView: (preselect?: Service) => void;
 }
 
-const STEP_LABELS = ['Service', 'Date & Time', 'Your details', 'Confirmed'];
+const STEP_LABELS = ['Service', 'Date & Time', 'Your details', 'Requested'];
 
 const LOAD_ERROR = "We couldn't load the available times. Please try again.";
 
+// Setup messages for the site owner: a fresh database vs an older one.
+const FRESH_DATABASE: Notice = {
+  title: "Online booking isn't set up yet.",
+  detail: 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.',
+};
+const OUTDATED_DATABASE: Notice = {
+  title: 'Online booking needs a database update.',
+  detail:
+    'Site owner: this database was set up with an earlier version of the guide. Don\'t run the Full Setup SQL again — it can\'t update existing tables. See "Database setup is out of date" in the project README.',
+};
+
 const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
-  const { activeServices, settings, loading: studioLoading, loadFailed: studioFailed, refresh: refreshStudio } = useStudio();
+  const {
+    activeServices,
+    settings,
+    loading: studioLoading,
+    loadFailed: studioFailed,
+    missingTables,
+    refresh: refreshStudio,
+  } = useStudio();
   // The business time zone; null = settings row without a valid time_zone.
   const zone = resolveTimeZone(settings);
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -131,13 +149,12 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
 
   // Shown instead of the time slots: never "all times free" on an error.
   const bookingNotice: Notice | null =
-    studioFailed || configFailed || busyState === 'failed'
+    missingTables
+      ? FRESH_DATABASE
+      : studioFailed || configFailed || busyState === 'failed'
       ? { title: LOAD_ERROR, onRetry: retryLoad }
       : busyState === 'missing' || (!zone && settings?.time_zone === undefined)
-      ? {
-          title: "Online booking isn't set up yet.",
-          detail: 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.',
-        }
+      ? OUTDATED_DATABASE
       : !zone
       ? {
           title: "Online booking isn't set up yet.",
@@ -308,7 +325,9 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
                 <h3 className="font-serif text-[22px] text-graphite-900 tracking-editorial">Choose your makeup service</h3>
                 <p className="mt-1 text-[13px] text-graphite-500">Select the look you'd like to create today.</p>
                 <div className="mt-5">
-                  {studioFailed ? (
+                  {missingTables ? (
+                    <BookingNotice {...FRESH_DATABASE} />
+                  ) : studioFailed ? (
                     <BookingNotice title={LOAD_ERROR} onRetry={retryLoad} />
                   ) : (
                     <ServiceStep
@@ -346,7 +365,7 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
                   />
                 </div>
                 {submitError && (
-                  <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[13px] px-3.5 py-2.5">
+                  <div role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[13px] px-3.5 py-2.5">
                     {submitError}
                   </div>
                 )}
@@ -363,7 +382,7 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
                   <DetailsStep details={details} onChange={setDetails} errors={errors} />
                 </div>
                 {submitError && (
-                  <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[13px] px-3.5 py-2.5">
+                  <div role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[13px] px-3.5 py-2.5">
                     {submitError}
                   </div>
                 )}
@@ -404,11 +423,11 @@ const Booking = forwardRef<BookingSectionHandle>(function Booking(_props, ref) {
                     {submitting ? (
                       <>
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Reserving...
+                        Sending request...
                       </>
                     ) : (
                       <>
-                        Confirm Appointment
+                        Request Appointment
                         <Sparkles className="h-3.5 w-3.5" />
                       </>
                     )}

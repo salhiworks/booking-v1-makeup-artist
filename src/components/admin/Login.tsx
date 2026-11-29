@@ -73,10 +73,11 @@ export default function Login({ onSignIn, initialError, loading }: LoginProps) {
 
           <form onSubmit={submit} className="mt-7 space-y-3.5">
             <div>
-              <label className="text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium">Email</label>
+              <label htmlFor="admin-email" className="text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium">Email</label>
               <div className="relative mt-1.5">
                 <Mail className="absolute top-3 left-3 h-3.5 w-3.5 text-graphite-400" />
                 <input
+                  id="admin-email"
                   type="email"
                   required
                   autoComplete="email"
@@ -88,10 +89,11 @@ export default function Login({ onSignIn, initialError, loading }: LoginProps) {
               </div>
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium">Password</label>
+              <label htmlFor="admin-password" className="text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium">Password</label>
               <div className="relative mt-1.5">
                 <Lock className="absolute top-3 left-3 h-3.5 w-3.5 text-graphite-400" />
                 <input
+                  id="admin-password"
                   type="password"
                   required
                   autoComplete="current-password"

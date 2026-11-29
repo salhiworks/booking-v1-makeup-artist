@@ -14,7 +14,7 @@ interface SuccessScreenProps {
 
 export default function SuccessScreen({ service, date, slot, details, onAnother }: SuccessScreenProps) {
   return (
-    <div className="grid lg:grid-cols-[1.05fr,1fr] gap-6 items-stretch">
+    <div role="status" className="grid lg:grid-cols-[1.05fr,1fr] gap-6 items-stretch">
       <div className="relative rounded-3xl overflow-hidden shadow-ring min-h-[400px] ring-1 ring-graphite-900/5">
         <img
           src={IMAGES.bookingAccent}
@@ -25,16 +25,16 @@ export default function SuccessScreen({ service, date, slot, details, onAnother 
         <div className="relative p-7 lg:p-9 h-full flex flex-col justify-between text-ivory-50">
           <div className="inline-flex items-center gap-2 self-start rounded-full bg-white/12 backdrop-blur-md px-3 py-1.5 text-[10px] uppercase tracking-[0.32em] border border-white/15">
             <Sparkles className="h-3 w-3" />
-            Reservation Received
+            Request Received
           </div>
           <div>
             <p className="font-serif text-[36px] lg:text-[44px] leading-[1.04] tracking-editorial text-balance">
-              You're booked,
+              Request received,
               <br />
               <span className="italic font-light">{details.full_name.split(' ')[0] || 'beautiful'}.</span>
             </p>
             <p className="mt-3 max-w-sm text-ivory-50/80 text-[13.5px] leading-relaxed">
-              We've received your appointment request and will be in touch shortly to confirm and share any
+              Your appointment request is pending. We'll be in touch shortly to confirm and share any
               pre-session preparation notes.
             </p>
           </div>
@@ -82,7 +82,7 @@ export default function SuccessScreen({ service, date, slot, details, onAnother 
 
         <div className="mt-6 pt-5 border-t border-ivory-200 flex items-center justify-between gap-3">
           <p className="text-[11.5px] text-graphite-400 max-w-[15rem] leading-relaxed">
-            A confirmation will be sent to your email shortly.
+            We'll email you once your appointment is confirmed.
           </p>
           <button onClick={onAnother} className="btn-ghost">
             Book another session

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { isMissingTableError, isSupabaseConfigured, supabase } from '../lib/supabase';
 import { DEMO_SERVICES, DEMO_SETTINGS } from '../utils/demoData';
 import type { BusinessSettings, Service } from '../types/database';
 
@@ -11,6 +11,8 @@ interface StudioContextValue {
   loading: boolean;
   // Services or settings could not be loaded (never replaced by demo data in production).
   loadFailed: boolean;
+  // The tables don't exist: a fresh database without the setup SQL.
+  missingTables: boolean;
   refresh: () => Promise<void>;
 }
 
@@ -21,10 +23,12 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [missingTables, setMissingTables] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     setLoadFailed(false);
+    setMissingTables(false);
     // Demo mode fallback: skip backend calls and use local sample data so the
     // UI renders normally. Real Supabase logic below is untouched.
     if (!isSupabaseConfigured) {
@@ -39,6 +43,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         supabase.from('business_settings').select('*').limit(1).maybeSingle(),
       ]);
       if (servicesRes.error || settingsRes.error) setLoadFailed(true);
+      if (isMissingTableError(servicesRes.error) || isMissingTableError(settingsRes.error)) setMissingTables(true);
       if (servicesRes.data) setServices(servicesRes.data as Service[]);
       if (settingsRes.data) setSettings(settingsRes.data as BusinessSettings);
     } catch (err) {
@@ -61,9 +66,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       settings,
       loading,
       loadFailed,
+      missingTables,
       refresh,
     }),
-    [services, settings, loading, loadFailed, refresh]
+    [services, settings, loading, loadFailed, missingTables, refresh]
   );
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;

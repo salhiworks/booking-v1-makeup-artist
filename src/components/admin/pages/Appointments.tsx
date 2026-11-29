@@ -214,7 +214,7 @@ export default function Appointments() {
                 <p className="eyebrow"><Sparkles className="h-3 w-3" /> Appointment</p>
                 <p className="font-serif text-[22px] text-graphite-900 mt-1 tracking-editorial">{active.full_name}</p>
               </div>
-              <button onClick={() => setActiveId(null)} className="p-2 rounded-full hover:bg-ivory-100">
+              <button onClick={() => setActiveId(null)} className="p-2 rounded-full hover:bg-ivory-100" aria-label="Close">
                 <X className="h-3.5 w-3.5 text-graphite-500" />
               </button>
             </div>

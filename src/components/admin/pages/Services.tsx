@@ -221,7 +221,7 @@ function ServiceEditor({
               {initial ? 'Refine this offering' : 'Add a new service'}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-ivory-100">
+          <button onClick={onClose} className="p-2 rounded-full hover:bg-ivory-100" aria-label="Close">
             <X className="h-3.5 w-3.5 text-graphite-500" />
           </button>
         </div>

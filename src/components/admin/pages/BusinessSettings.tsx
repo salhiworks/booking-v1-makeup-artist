@@ -16,6 +16,8 @@ interface FormState {
   time_zone: string;
 }
 
+const TZ_REMINDER_KEY = 'bookingV1:tzReminderDismissed';
+
 const empty: FormState = {
   business_name: '',
   business_email: '',
@@ -34,6 +36,24 @@ export default function BusinessSettingsPage() {
   const [form, setForm] = useState<FormState>(empty);
   const [existing, setExisting] = useState<BusinessSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tzReminderDismissed, setTzReminderDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(TZ_REMINDER_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  // The saved time zone (no row yet = the default the booking flow uses).
+  const savedTimeZone = existing ? existing.time_zone ?? null : DEFAULT_TIME_ZONE;
+
+  const dismissTzReminder = () => {
+    setTzReminderDismissed(true);
+    try {
+      localStorage.setItem(TZ_REMINDER_KEY, '1');
+    } catch {
+      // Storage unavailable: hidden for this visit only.
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -200,6 +220,19 @@ export default function BusinessSettingsPage() {
                 </select>
               </IconField>
               <p className="text-[11.5px] text-graphite-500">Bookings, availability and booking notice use this time zone.</p>
+              {savedTimeZone === DEFAULT_TIME_ZONE && !tzReminderDismissed && (
+                <p className="text-[11.5px] text-graphite-500">
+                  Is this your business's time zone? The sample setup uses {DEFAULT_TIME_ZONE}. Choose yours so
+                  available times and booking notice are right.{' '}
+                  <button
+                    type="button"
+                    onClick={dismissTzReminder}
+                    className="font-medium text-graphite-900 underline underline-offset-2 hover:text-graphite-700"
+                  >
+                    It's correct
+                  </button>
+                </p>
+              )}
             </div>
             <div className="mt-5 rounded-2xl bg-gradient-to-br from-blush-50/70 to-champagne-50/70 border border-blush-100/80 p-4">
               <p className="font-serif text-[16px] text-graphite-900 tracking-editorial">How this affects bookings</p>
