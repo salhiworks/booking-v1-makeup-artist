@@ -1,5 +1,5 @@
 import { Building2, Clock, Globe, Loader2, Mail, MapPin, Phone, Save, Timer } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { useStudio } from '../../../contexts/StudioContext';
 import type { BusinessSettings } from '../../../types/database';
@@ -29,6 +29,7 @@ const empty: FormState = {
 };
 
 export default function BusinessSettingsPage() {
+  const uid = useId();
   const { refresh } = useStudio();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -155,11 +156,12 @@ export default function BusinessSettingsPage() {
             <p className="font-serif text-[18px] text-graphite-900 tracking-editorial">Studio information</p>
             <p className="text-[12.5px] text-graphite-500 mt-1">Shown across the public site and footer.</p>
             <div className="mt-4 space-y-3.5">
-              <IconField icon={Building2} label="Studio Name">
-                <input className="input pl-9" value={form.business_name} onChange={update('business_name')} placeholder="Maison Lumière" />
+              <IconField icon={Building2} label="Studio Name" htmlFor={`${uid}-name`}>
+                <input id={`${uid}-name`} className="input pl-9" value={form.business_name} onChange={update('business_name')} placeholder="Maison Lumière" />
               </IconField>
-              <IconField icon={Mail} label="Studio Email">
+              <IconField icon={Mail} label="Studio Email" htmlFor={`${uid}-email`}>
                 <input
+                  id={`${uid}-email`}
                   type="email"
                   className="input pl-9"
                   value={form.business_email}
@@ -167,8 +169,9 @@ export default function BusinessSettingsPage() {
                   placeholder="hello@studio.com"
                 />
               </IconField>
-              <IconField icon={Phone} label="Studio Phone">
+              <IconField icon={Phone} label="Studio Phone" htmlFor={`${uid}-phone`}>
                 <input
+                  id={`${uid}-phone`}
                   type="tel"
                   className="input pl-9"
                   value={form.business_phone}
@@ -176,8 +179,9 @@ export default function BusinessSettingsPage() {
                   placeholder="+1 (555) 555-5555"
                 />
               </IconField>
-              <IconField icon={MapPin} label="Studio Address">
+              <IconField icon={MapPin} label="Studio Address" htmlFor={`${uid}-address`}>
                 <textarea
+                  id={`${uid}-address`}
                   className="input pl-9 resize-none"
                   rows={3}
                   value={form.business_address}
@@ -192,8 +196,9 @@ export default function BusinessSettingsPage() {
             <p className="font-serif text-[18px] text-graphite-900 tracking-editorial">Booking rules</p>
             <p className="text-[12.5px] text-graphite-500 mt-1">Control how time slots are generated on the public site.</p>
             <div className="mt-4 space-y-3.5">
-              <IconField icon={Clock} label="Slot Interval (minutes)">
+              <IconField icon={Clock} label="Slot Interval (minutes)" htmlFor={`${uid}-slot`}>
                 <input
+                  id={`${uid}-slot`}
                   type="number"
                   inputMode="numeric"
                   className="input pl-9"
@@ -201,8 +206,9 @@ export default function BusinessSettingsPage() {
                   onChange={update('slot_interval_minutes')}
                 />
               </IconField>
-              <IconField icon={Timer} label="Booking Notice (hours)">
+              <IconField icon={Timer} label="Booking Notice (hours)" htmlFor={`${uid}-notice`}>
                 <input
+                  id={`${uid}-notice`}
                   type="number"
                   inputMode="numeric"
                   className="input pl-9"
@@ -210,8 +216,8 @@ export default function BusinessSettingsPage() {
                   onChange={update('booking_notice_hours')}
                 />
               </IconField>
-              <IconField icon={Globe} label="Time Zone">
-                <select className="input pl-9" value={form.time_zone} onChange={update('time_zone')}>
+              <IconField icon={Globe} label="Time Zone" htmlFor={`${uid}-tz`}>
+                <select id={`${uid}-tz`} className="input pl-9" value={form.time_zone} onChange={update('time_zone')}>
                   {timeZoneOptions(form.time_zone).map((tz) => (
                     <option key={tz} value={tz}>
                       {tz}
@@ -243,12 +249,12 @@ export default function BusinessSettingsPage() {
               </ul>
             </div>
             {error && (
-              <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[13px] px-3.5 py-2.5">
+              <div role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[13px] px-3.5 py-2.5">
                 {error}
               </div>
             )}
             {savedAt && (
-              <p className="mt-3 text-[11.5px] text-emerald-600">Saved · {savedAt.toLocaleTimeString()}</p>
+              <p role="status" className="mt-3 text-[11.5px] text-emerald-600">Saved · {savedAt.toLocaleTimeString()}</p>
             )}
           </div>
         </div>
@@ -260,15 +266,17 @@ export default function BusinessSettingsPage() {
 function IconField({
   icon: Icon,
   label,
+  htmlFor,
   children,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
+  htmlFor: string;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <label className="block text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium mb-1.5">
+      <label htmlFor={htmlFor} className="block text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium mb-1.5">
         {label}
       </label>
       <div className="relative">

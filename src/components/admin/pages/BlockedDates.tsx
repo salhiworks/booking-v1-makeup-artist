@@ -1,5 +1,5 @@
 import { Calendar, Loader2, Lock, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import type { BlockedDate } from '../../../types/database';
 import { safeFormat, toIsoDate } from '../../../utils/format';
@@ -8,6 +8,7 @@ import { useStudio } from '../../../contexts/StudioContext';
 import { businessToday, parseDateKey, resolveTimeZone } from '../../../utils/businessTime';
 
 export default function BlockedDatesPage() {
+  const uid = useId();
   const { settings } = useStudio();
   // "Today" is the business day; the device date until settings are loaded.
   const zone = settings ? resolveTimeZone(settings) : null;
@@ -69,8 +70,9 @@ export default function BlockedDatesPage() {
           <p className="text-[12.5px] text-graphite-500 mt-1">Add the date and an optional reason for your reference.</p>
           <div className="mt-4 space-y-3.5">
             <div>
-              <label className="block text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium mb-1.5">Date</label>
+              <label htmlFor={`${uid}-date`} className="block text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium mb-1.5">Date</label>
               <input
+                id={`${uid}-date`}
                 type="date"
                 value={date}
                 min={todayKey}
@@ -79,10 +81,11 @@ export default function BlockedDatesPage() {
               />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium mb-1.5">
+              <label htmlFor={`${uid}-reason`} className="block text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium mb-1.5">
                 Reason (optional)
               </label>
               <input
+                id={`${uid}-reason`}
                 type="text"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}

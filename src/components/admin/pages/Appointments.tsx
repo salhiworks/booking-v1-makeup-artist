@@ -322,6 +322,7 @@ function StatusSelect({
       {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-graphite-400" />}
       <div className="relative">
         <select
+          aria-label="Appointment status"
           value={value}
           onChange={(e) => onChange(e.target.value as AppointmentStatus)}
           className={`appearance-none pr-7 pl-3 py-1.5 rounded-full text-[10px] uppercase tracking-[0.22em] font-medium ring-1 ${tone.bg} ${tone.text} ${tone.ring} focus:outline-none cursor-pointer`}

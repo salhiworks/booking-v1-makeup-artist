@@ -1,5 +1,5 @@
 import { Edit3, Eye, EyeOff, Loader2, Plus, Sparkles, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { useStudio } from '../../../contexts/StudioContext';
 import type { Service } from '../../../types/database';
@@ -150,6 +150,7 @@ function ServiceEditor({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const uid = useId();
   const [form, setForm] = useState<FormState>(() =>
     initial
       ? {
@@ -226,11 +227,12 @@ function ServiceEditor({
           </button>
         </div>
         <div className="p-6 space-y-3.5 flex-1">
-          <FormField label="Service name">
-            <input className="input" value={form.name} onChange={update('name')} placeholder="Bridal Makeup Session" />
+          <FormField label="Service name" htmlFor={`${uid}-name`}>
+            <input id={`${uid}-name`} className="input" value={form.name} onChange={update('name')} placeholder="Bridal Makeup Session" />
           </FormField>
-          <FormField label="Description">
+          <FormField label="Description" htmlFor={`${uid}-description`}>
             <textarea
+              id={`${uid}-description`}
               className="input resize-none"
               rows={4}
               value={form.description}
@@ -239,8 +241,9 @@ function ServiceEditor({
             />
           </FormField>
           <div className="grid grid-cols-2 gap-3">
-            <FormField label="Duration (minutes)">
+            <FormField label="Duration (minutes)" htmlFor={`${uid}-duration`}>
               <input
+                id={`${uid}-duration`}
                 type="number"
                 inputMode="numeric"
                 className="input"
@@ -248,8 +251,9 @@ function ServiceEditor({
                 onChange={update('duration_minutes')}
               />
             </FormField>
-            <FormField label="Price (USD)">
+            <FormField label="Price (USD)" htmlFor={`${uid}-price`}>
               <input
+                id={`${uid}-price`}
                 type="number"
                 inputMode="decimal"
                 step="0.01"
@@ -301,10 +305,10 @@ function ServiceEditor({
   );
 }
 
-function FormField({ label, children }: { label: string; children: React.ReactNode }) {
+function FormField({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium mb-1.5">{label}</label>
+      <label htmlFor={htmlFor} className="block text-[10px] uppercase tracking-[0.28em] text-mauve-400 font-medium mb-1.5">{label}</label>
       {children}
     </div>
   );
