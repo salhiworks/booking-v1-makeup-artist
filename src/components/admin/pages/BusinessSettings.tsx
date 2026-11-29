@@ -254,7 +254,7 @@ export default function BusinessSettingsPage() {
               </div>
             )}
             {savedAt && (
-              <p role="status" className="mt-3 text-[11.5px] text-emerald-600">Saved · {savedAt.toLocaleTimeString()}</p>
+              <p role="status" className="mt-3 text-[11.5px] text-emerald-700">Saved · {savedAt.toLocaleTimeString()}</p>
             )}
           </div>
         </div>
