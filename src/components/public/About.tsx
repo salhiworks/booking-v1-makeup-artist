@@ -58,7 +58,7 @@ export default function About() {
             <div className="col-span-4 row-span-1 relative overflow-hidden rounded-[26px] shadow-soft ring-1 ring-graphite-900/5">
               <img
                 src={IMAGES.about}
-                alt="Premium brushes arranged on a marble surface"
+                alt="Makeup products arranged on a marble surface"
                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] hover:scale-105"
               />
             </div>
