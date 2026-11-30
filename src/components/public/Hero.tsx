@@ -1,4 +1,4 @@
-import { ArrowRight, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { IMAGES } from '../../utils/images';
 import { useStudio } from '../../contexts/StudioContext';
 
@@ -55,15 +55,13 @@ export default function Hero({ onBook, onExplore }: HeroProps) {
           <div className="mt-10 flex flex-wrap items-center gap-5 text-graphite-500">
             <div className="flex items-center gap-2">
               <div className="flex">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className="h-3.5 w-3.5 fill-champagne-300 text-champagne-300" />
-                ))}
+                <Sparkles className="h-3.5 w-3.5 text-champagne-300" />
               </div>
-              <span className="text-[13px]">Trusted by 400+ brides & creatives</span>
+              <span className="text-[13px]">Bridal, editorial & event looks</span>
             </div>
             <div className="h-4 w-px bg-graphite-200" />
             <div className="text-[13px]">
-              <span className="font-medium text-graphite-900">10+ years</span> of artistry
+              <span className="font-medium text-graphite-900">By appointment</span> in the studio
             </div>
           </div>
         </div>

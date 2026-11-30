@@ -15,7 +15,7 @@ const pillars = [
   {
     icon: ShieldCheck,
     title: 'Spotless kit',
-    body: 'Hygiene-trained, sanitized brushes and disposables for every session, every client.',
+    body: 'Clean, sanitized brushes and disposables for every session, every client.',
   },
   {
     icon: Heart,
@@ -49,10 +49,10 @@ export default function About() {
               />
             </div>
             <div className="col-span-2 row-span-2 relative overflow-hidden rounded-[26px] shadow-soft bg-gradient-to-br from-ivory-50 to-blush-50 border border-ivory-200 p-4 flex flex-col justify-between">
-              <span className="text-[10px] uppercase tracking-[0.32em] text-mauve-400">Since 2014</span>
+              <span className="text-[10px] uppercase tracking-[0.32em] text-mauve-400">The studio</span>
               <div>
-                <p className="font-serif text-[28px] text-graphite-900 leading-tight tracking-editorial">A decade</p>
-                <p className="font-serif text-[22px] italic text-mauve-400 leading-tight">of artistry</p>
+                <p className="font-serif text-[28px] text-graphite-900 leading-tight tracking-editorial">Private</p>
+                <p className="font-serif text-[22px] italic text-mauve-400 leading-tight">sessions</p>
               </div>
             </div>
             <div className="col-span-4 row-span-1 relative overflow-hidden rounded-[26px] shadow-soft ring-1 ring-graphite-900/5">
@@ -73,7 +73,7 @@ export default function About() {
             <span className="italic font-light text-mauve-400"> camera-ready</span> beauty.
           </h2>
           <p className="mt-5 text-graphite-500 text-[14.5px] leading-relaxed">
-            Born from years inside editorial and bridal sets, our atelier is a calm, refined space for
+            Made for bridal, editorial, and event beauty, our atelier is a calm, refined space for
             makeup that feels like you — only more present. From the first sketch to final touch, we
             obsess over fit, finish, and the way light meets skin.
           </p>
